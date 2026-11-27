@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
 import {
+  INK_SPREAD,
   PER_SHEET,
   displayText,
   fromQuery,
@@ -74,27 +75,33 @@ test("the QR symbol has no quiet zone", () => {
   const svg = qrSvg("ASN0001");
   const size = Number(svg.match(/viewBox="0 0 (\d+) \1"/)?.[1]);
   assert.equal(size, 21, "a short ASN fits in a version 1 symbol");
-  // The finder pattern starts in the very first module.
-  assert.match(svg, /<path d="M0 0h7v1h-7z/);
+  // The finder pattern starts in the very first module; its outer edges
+  // move INK_SPREAD inwards, the edges to its dark neighbours do not.
+  assert.ok(svg.includes(`<path d="M${INK_SPREAD} ${INK_SPREAD}h${1 - INK_SPREAD}v${1 - INK_SPREAD}h-${1 - INK_SPREAD}z`));
 });
 
 // Decodes the QR symbol of `text` with zxing-cpp.
 async function decodeQr(text) {
-  // Draw the symbol with a quiet zone of four modules, as on a label.
+  // Draw the symbol with a quiet zone of four modules, as on a label, at
+  // 20 px per module, so the ink spread compensation shows.
   const svg = qrSvg(text);
   const size = Number(svg.match(/viewBox="0 0 (\d+)/)[1]);
-  const scale = 4;
+  const scale = 20;
   const side = (size + 8) * scale;
-  const dark = new Set();
-  for (const [, x, y, w] of svg.matchAll(/M(\d+) (\d+)h(\d+)/g))
-    for (let i = 0; i < Number(w); i++)
-      dark.add(`${Number(x) + i},${Number(y)}`);
+  // Each dark module is one rectangle inside its cell.
+  const rects = new Map();
+  for (const [, x, y, w, h] of svg.matchAll(/M([\d.]+) ([\d.]+)h([\d.]+)v([\d.]+)/g)) {
+    const [x0, y0] = [Number(x), Number(y)];
+    rects.set(`${Math.floor(x0)},${Math.floor(y0)}`, [x0, y0, x0 + Number(w), y0 + Number(h)]);
+  }
   const pixels = new Uint8ClampedArray(side * side * 4);
   for (let py = 0; py < side; py++)
     for (let px = 0; px < side; px++) {
-      const mx = Math.floor(px / scale) - 4;
-      const my = Math.floor(py / scale) - 4;
-      const v = dark.has(`${mx},${my}`) ? 0 : 255;
+      const fx = (px + 0.5) / scale - 4;
+      const fy = (py + 0.5) / scale - 4;
+      const r = rects.get(`${Math.floor(fx)},${Math.floor(fy)}`);
+      const inside = r && fx >= r[0] && fx < r[2] && fy >= r[1] && fy < r[3];
+      const v = inside ? 0 : 255;
       pixels.set([v, v, v, 255], (py * side + px) * 4);
     }
   const [code] = await readBarcodes(

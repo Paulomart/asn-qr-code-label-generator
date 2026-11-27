@@ -19,12 +19,13 @@
   --label-radius: 2mm; /* die-cut corners */
 
   /*
-   * The QR symbol's corners sit exactly on the label's corner arcs:
-   * inset r·(1 − 1/√2) from the edges, so the white space the QR code
-   * standard asks for around the symbol extends into the rounded
-   * corners and beyond the label instead of shrinking the symbol.
+   * The QR symbol keeps a white margin of 1 mm (2.6 modules) on the
+   * label. On a scan the label edge shows as a line or shadow, and the
+   * printer shifts the sheet by a few tenths of a millimetre: a symbol
+   * that reaches the die-cut corners loses its finder patterns and has no
+   * quiet zone, and most of them were not readable by Paperless-ngx.
    */
-  --qr-inset: calc(var(--label-radius) * (1 - 0.70710678));
+  --qr-inset: 1mm;
   --qr-size: calc(var(--label-height) - 2 * var(--qr-inset));
   --text-left: calc(2 * var(--qr-inset) + var(--qr-size));
   --text-right: var(--qr-inset);

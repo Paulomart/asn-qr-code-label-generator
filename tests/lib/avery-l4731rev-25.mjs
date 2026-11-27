@@ -31,11 +31,10 @@ export const SHEET = Object.freeze({
 });
 
 // Where the generator places the QR symbol (the modules, without quiet
-// zone) inside a label: its corners sit exactly on the label's corner arcs,
-// i.e. inset r·(1 − 1/√2) from the edges, and it spans the label height
-// minus that inset on both sides. Mirrors --qr-inset / --qr-size in
-// src/asn.css.
-const QR_INSET = SHEET.cornerRadius * (1 - Math.SQRT1_2);
+// zone) inside a label: inset 1 mm from the edges, the white margin on
+// the label is its quiet zone, and it spans the label height minus that
+// inset on both sides. Mirrors --qr-inset / --qr-size in src/asn.css.
+const QR_INSET = 1;
 export const QR_IN_LABEL = Object.freeze({
   x: QR_INSET,
   y: QR_INSET,

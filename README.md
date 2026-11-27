@@ -5,6 +5,9 @@ It prints one sheet of 189 labels per run.
 
 Live version: <https://tobiasmaier.info/asn-qr-code-label-generator/>
 
+This fork (<https://paperless-labels.ruhr.co>) keeps a white margin of 1 mm around the QR code on the label and compensates for ink spread, see [Label format](#label-format).
+On scans of labels from the upstream layout, the label edge and a printer offset of a few tenths of a millimetre touched the QR code at the die-cut corners, and Paperless-ngx read only 18 of 79 of them.
+
 ## How the labels are used
 
 1. Stick a label on each paper document you keep, before you scan it.
@@ -31,8 +34,9 @@ It measures across the sheet in inches and down the sheet in millimetres, and [`
 | Horizontal gap / pitch | 0.1 in (2.54 mm) / 1.1 in (27.94 mm) |
 | Vertical gap / pitch | 0 mm (labels touch) / 10 mm |
 
-On each label, the QR symbol's corners sit exactly on the label's rounded corner arcs: 0.586 mm in from the edges, 8.828 mm square.
-The white space the QR code standard asks for around the symbol extends into the rounded corners and the paper around the label.
+On each label, the QR symbol is 8 mm square, 1 mm in from the edges: the white margin on the label is the quiet zone the QR code standard asks for, so neither the label edge on a scan nor a printer offset of a few tenths of a millimetre touches the symbol.
+The QR code uses error correction level Q; an ASN of up to 16 characters still fits in a version 1 symbol (21 × 21 modules, 0.38 mm each).
+Edges between dark and light modules are moved 0.15 modules (0.06 mm) into the dark ones (ink spread compensation), so the code still scans when toner or ink spreads on the label paper.
 The ASN text fills the space to the right of the QR code and shrinks to fit long numbers or prefixes.
 
 ## Printing

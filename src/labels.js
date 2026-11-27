@@ -52,24 +52,36 @@ export function sheet(startNumber, prefix, leadingZeros, { hidePrefix = false } 
 
 // QR symbol as SVG markup. The viewBox is exactly the symbol, without quiet
 // zone, so the CSS size of the image is the size of the symbol; the white
-// space around it is the label's margin. Error correction L: fewer modules,
-// so each is larger on a 9 mm code.
+// space around it is the label's margin. Error correction Q: an ASN of up
+// to 16 characters still fits in a version 1 symbol (21 modules), and the
+// code stays readable with a damaged corner or a smudged module.
+//
+// Ink spread compensation: toner and ink spread on label paper, the dark
+// modules grow and the light ones close up, and a symbol printed at full
+// module size often does not scan. Every edge of a dark module that borders
+// a light module (or the quiet zone) moves INK_SPREAD modules inwards, so
+// dark areas stay connected (the finder patterns keep their 1:1:3:1:1
+// runs) and every light module is printed that much larger on each side.
+export const INK_SPREAD = 0.15;
+
 export function qrSvg(text) {
-  const { size, data } = encode(text, { ecc: "L", border: 0 });
+  const { size, data } = encode(text, { ecc: "Q", border: 0 });
+  const dark = (x, y) => Boolean(data[y]?.[x]);
+  const e = INK_SPREAD;
   let path = "";
   data.forEach((line, y) => {
-    let x = 0;
-    while (x < size) {
-      if (!line[x]) {
-        x++;
-        continue;
-      }
-      const from = x;
-      while (x < size && line[x]) x++;
-      path += `M${from} ${y}h${x - from}v1h${from - x}z`;
-    }
+    line.forEach((isDark, x) => {
+      if (!isDark) return;
+      const x0 = x + (dark(x - 1, y) ? 0 : e);
+      const x1 = x + 1 - (dark(x + 1, y) ? 0 : e);
+      const y0 = y + (dark(x, y - 1) ? 0 : e);
+      const y1 = y + 1 - (dark(x, y + 1) ? 0 : e);
+      const w = +(x1 - x0).toFixed(3);
+      const h = +(y1 - y0).toFixed(3);
+      path += `M${+x0.toFixed(3)} ${+y0.toFixed(3)}h${w}v${h}h-${w}z`;
+    });
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path d="${path}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><path d="${path}"/></svg>`;
 }
 
 export const qrDataUri = (text) =>

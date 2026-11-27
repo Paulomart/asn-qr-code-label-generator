@@ -6,7 +6,7 @@ For what the project does, the label format and how to run the tests, see [READM
 ## Layout
 
 - `src/`: the package, plain ES modules and CSS that other sites install as a git dependency (`github:tmaier/asn-qr-code-label-generator#v2.x.y`) and import without a build. `package.json` `exports` and `files` define what they get; `uqr` is the only runtime dependency. No `prepare`/`postinstall` script: installing from git must not need a build.
-  - `labels.js`: pure label logic, no DOM: `labelText` (the QR content), `displayText` (the printed text, without the prefix if `hidePrefix`), `parseCount`, `sheet` (189 labels, row by row, each `{ code, text, col, row }`), `nextSheetStart`, `qrSvg`/`qrDataUri` (QR symbol via uqr, error correction L, viewBox exactly the symbol without quiet zone, so the CSS size of the `<img>` is the symbol size), `fromQuery`/`toQuery`, `DEFAULTS`, `COLUMNS`/`ROWS`/`PER_SHEET`.
+  - `labels.js`: pure label logic, no DOM: `labelText` (the QR content), `displayText` (the printed text, without the prefix if `hidePrefix`), `parseCount`, `sheet` (189 labels, row by row, each `{ code, text, col, row }`), `nextSheetStart`, `qrSvg`/`qrDataUri` (QR symbol via uqr, error correction Q, edges of dark modules next to light ones moved `INK_SPREAD` (0.15 modules) inwards, viewBox exactly the symbol without quiet zone, so the CSS size of the `<img>` is the symbol size), `fromQuery`/`toQuery`, `DEFAULTS`, `COLUMNS`/`ROWS`/`PER_SHEET`.
   - `asn.css`: sheet geometry and print rules (`@page { size: A4; margin: 0 }`). Only rules every consumer needs; nothing that hides a particular site's chrome.
   - `component.js`: `asnLabels(options)`, the Alpine data object (does not import Alpine). Number fields are strings; `labels` is a getter; the query string wins over localStorage (`storageKey`, default `asn-labels-v1`, `null` disables it). `fitTexts()` shrinks label texts that are too wide, within `this.$root`.
   - `index.js`: re-exports both.
@@ -18,7 +18,7 @@ For what the project does, the label format and how to run the tests, see [READM
 
 The Avery L4731 geometry (shared by every L4731REV-xx pack size) exists in three places. Change them together:
 
-1. `src/asn.css`: CSS custom properties on `:root` (`--sheet-margin-left`, `--label-gap-x`, `--label-radius`, …). `--qr-inset` and `--qr-size` derive from the radius: inset `r·(1 − 1/√2)`, size `label height − 2·inset`. `COLUMNS`/`ROWS` in `src/labels.js` match `--columns`/`--rows`.
+1. `src/asn.css`: CSS custom properties on `:root` (`--sheet-margin-left`, `--label-gap-x`, `--label-radius`, …). `--qr-inset` is 1 mm (the quiet zone on the label), `--qr-size` is `label height − 2·inset`. `COLUMNS`/`ROWS` in `src/labels.js` match `--columns`/`--rows`.
 2. `tests/lib/avery-l4731rev-25.mjs`: the reference sheet the tests compare against.
 3. The table in README.md.
 
